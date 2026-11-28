@@ -1,0 +1,52 @@
+name: Build
+
+# Test build for development branches: runs the checks, builds an unsigned
+# installer and attaches it to the run as a downloadable artifact.
+# No release, no code signing, no updater signature.
+on:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  installer:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: apps/settings/pnpm-lock.yaml
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install settings dependencies
+        working-directory: apps/settings
+        run: pnpm install --frozen-lockfile
+
+      - name: Build unsigned installer
+        shell: pwsh
+        run: ./scripts/build-installer.ps1
+
+      - name: Collect installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item target/release/bundle/nsis/*-setup.exe out/Muelle-Setup.exe
+          Copy-Item target/release/muelle.exe out/muelle.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Muelle-${{ github.sha }}
+          path: out
+          retention-days: 14
