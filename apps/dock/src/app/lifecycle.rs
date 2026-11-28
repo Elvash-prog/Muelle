@@ -1,6 +1,12 @@
 //! Startup, shutdown, taskbar takeover, updates and the message loop.
 
-use std::{collections::HashMap, env, sync::atomic::Ordering, thread, time::Instant};
+use std::{
+    collections::HashMap,
+    env,
+    sync::atomic::Ordering,
+    thread,
+    time::{Duration, Instant},
+};
 
 use anyhow::Result;
 use muelle_core::{attention::Attention, spring::Spring};
@@ -106,6 +112,9 @@ pub(super) fn is_animating() -> bool {
 ///
 /// Outside animations, the thread uses EcoQoS because remaining work (window
 /// tracking and recomposition) is not time-sensitive.
+/// Frame pacing when the compositor cannot report the next refresh.
+const FLUSH_FALLBACK: Duration = Duration::from_millis(16);
+
 pub(super) fn message_loop() {
     let mut msg = MSG::default();
     let mut was_animating = None;
@@ -131,7 +140,13 @@ pub(super) fn message_loop() {
                 }
                 with_app_then("animación", App::tick);
                 // Wait for the next refresh to pace animation without timers.
-                let _ = DwmFlush();
+                // DwmFlush fails at once while the display driver resets (TDR),
+                // the screen is off or composition is paused; without a fallback
+                // the loop would spin at full speed and keep feeding the
+                // compositor while the driver is trying to recover.
+                if DwmFlush().is_err() {
+                    thread::sleep(FLUSH_FALLBACK);
+                }
             } else {
                 let status = GetMessageW(&mut msg, None, 0, 0);
                 if status.0 <= 0 {
