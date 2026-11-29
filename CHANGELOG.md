@@ -8,7 +8,20 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ## [Unreleased]
 
+## [0.1.27]
+
 ### English
+
+- Accent colors as on macOS: Settings → Appearance → Accent color offers
+  blue, purple, pink, red, orange, yellow, green and graphite besides
+  Windows' own. It highlights the Dock's and menu bar's menus and tints
+  Settings.
+
+- While the display driver resets, the screen is off or composition is
+  paused, animations wait a frame instead of spinning the CPU and keeping
+  the compositor busy during the driver's recovery.
+
+- This fork's updater reads this fork's releases.
 
 - AI quota errors no longer mistake forbidden Claude requests or temporarily
   locked credential files for logout. Gemini honors GEMINI_CLI_HOME and valid

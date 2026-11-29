@@ -14,13 +14,16 @@ permissions:
   contents: write
 
 jobs:
+  # Forks have no signing keys: they publish through build.yml instead.
   check:
+    if: github.repository == 'crafter-station/Muelle'
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
 
   installer:
     needs: check
+    if: github.repository == 'crafter-station/Muelle'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
