@@ -8,7 +8,7 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ## [Unreleased]
 
-## [0.1.28]
+## [0.1.29]
 
 ### English
 
@@ -16,6 +16,24 @@ copia la sección de la versión que se publica a la release de GitHub.
   under the bar instead of Windows' quick settings at the bottom of the
   screen. Wi-Fi, Bluetooth and Dark Mode tiles light up in the accent color,
   a wide sound slider, and More Controls for Windows' own quick settings.
+
+- This fork's builds can sign the installer for the in-app updater, which
+  then updates Muelle from this fork's releases.
+
+### Español
+
+- Un Centro de control como en macOS: el icono de controles de la barra
+  superior lo abre justo debajo, en vez de la configuración rápida de Windows
+  abajo de la pantalla. Wi-Fi, Bluetooth y Modo oscuro se iluminan con el
+  color de resalte; un control de sonido ancho y Más controles para la
+  configuración rápida de Windows.
+
+- Las compilaciones de este fork pueden firmar el instalador para el
+  actualizador, que entonces actualiza Muelle desde las releases del fork.
+
+## [0.1.28]
+
+### English
 
 - A system menu at the left of the menu bar, where macOS has its Apple
   menu: About This PC, System Settings, Muelle Settings, Force Quit, Sleep,
@@ -31,12 +49,6 @@ copia la sección de la versión que se publica a la release de GitHub.
   drivers.
 
 ### Español
-
-- Un Centro de control como en macOS: el icono de controles de la barra
-  superior lo abre justo debajo, en vez de la configuración rápida de Windows
-  abajo de la pantalla. Wi-Fi, Bluetooth y Modo oscuro se iluminan con el
-  color de resalte; un control de sonido ancho y Más controles para la
-  configuración rápida de Windows.
 
 - Un menú del sistema a la izquierda de la barra superior, donde macOS
   tiene el menú Apple: Acerca de este PC, Configuración del sistema, Ajustes
