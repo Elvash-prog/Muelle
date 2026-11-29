@@ -1,8 +1,10 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import {
+  ACCENT_COLORS,
+  type AccentColor,
   type Appearance,
   type Config,
   type DockPosition,
@@ -32,7 +34,7 @@ import {
   saveConfig,
   setAutostart,
 } from "./config";
-import { Card, Row, Segmented, Select, Slider, SubRow, Toggle, VisualChoices } from "./controls";
+import { Card, Row, Segmented, Select, Slider, SubRow, Swatches, Toggle, VisualChoices } from "./controls";
 import { DockDensityPreview, DockPreview, IslandPreview, MascotPreview, SettingIcon, SpeedPreview, ThemePreview } from "./visuals";
 import { type SectionId, SectionIcon } from "./icons";
 import { UpdateBanner } from "./UpdateBanner";
@@ -288,7 +290,7 @@ export function App() {
     waiting !== null && (!bannerDismissed || updateState.kind !== "available");
 
   return (
-    <div className="window" lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
+    <div className="window" lang={language} dir={language === "ar" ? "rtl" : "ltr"} style={accentStyle(config.accentColor)}>
       <aside className="sidebar" data-tauri-drag-region>
         <div className="traffic">
           <button
@@ -387,6 +389,18 @@ export function App() {
                   onChange={(appearance) => update({ appearance })}
                 />
                 <p className="card-note row-hint">{ownMenuBarTheme ? t.themeDockHint : t.themeHint}</p>
+                <Row icon={<SettingIcon name="accent" />} label={t.accentColor} hint={t.accentColorHint}>
+                  <Swatches<AccentColor>
+                    label={t.accentColor}
+                    value={config.accentColor ?? "system"}
+                    options={ACCENTS.map((accent) => ({
+                      value: accent,
+                      label: accentName(t, accent),
+                      color: accent === "system" ? SYSTEM_SWATCH : ACCENT_COLORS[accent],
+                    }))}
+                    onChange={(accentColor) => update({ accentColor })}
+                  />
+                </Row>
                 <Row icon={<SettingIcon name="menu" />} label={t.menuBarThemeSame} hint={t.menuBarThemeSameHint}>
                   <Toggle
                     label={t.menuBarThemeSame}
@@ -819,6 +833,28 @@ function updateHint(t: Texts, state: UpdateState, version: string): string {
 }
 
 const SECTIONS: readonly SectionId[] = ["appearance", "dock", "windows", "menubar", "system"];
+
+const ACCENTS: readonly AccentColor[] = ["system", "blue", "purple", "pink", "red", "orange", "yellow", "green", "graphite"];
+/** Windows' own accent is unknown here: the swatch shows every color, as macOS's multicolor does. */
+const SYSTEM_SWATCH = "conic-gradient(#e0383e, #f7821b, #ffc726, #62ba46, #007aff, #953d96, #f74f9e, #e0383e)";
+
+function accentName(t: Texts, accent: AccentColor): string {
+  switch (accent) {
+    case "system": return t.accentSystem;
+    case "blue": return t.accentBlue;
+    case "purple": return t.accentPurple;
+    case "pink": return t.accentPink;
+    case "red": return t.accentRed;
+    case "orange": return t.accentOrange;
+    case "yellow": return t.accentYellow;
+    case "green": return t.accentGreen;
+    case "graphite": return t.accentGraphite;
+  }
+}
+
+/** Settings takes the chosen accent too; Windows' own keeps the stylesheet's blue. */
+const accentStyle = (accent: AccentColor | undefined) =>
+  accent && accent !== "system" ? ({ "--accent": ACCENT_COLORS[accent] } as CSSProperties) : undefined;
 
 const THEMES: readonly Appearance[] = ["auto", "light", "dark", "frosted", "clear", "liquidGlass"];
 

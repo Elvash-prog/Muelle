@@ -877,3 +877,21 @@ test("old automatic fixes without city names are resolved once and failures keep
     assert.equal(view.timers.size, 0);
   } finally { unmount(); }
 });
+
+test("the accent color is saved and tints Settings, while Windows' own keeps the default", async () => {
+  const view = fixture("appearance", {});
+  const unmount = await view.mount();
+  try {
+    const swatches = () => [...elements(view.body())].find((node) => node.props.label === texts.en.accentColor && node.props.options);
+    assert.equal(swatches().props.value, "system");
+    assert.equal(swatches().props.options.length, 9);
+    const windowStyle = () => [...elements(view.render())].find((node) => node.props.className === "window")?.props.style;
+    assert.equal(windowStyle(), undefined);
+    view.change(texts.en.accentColor, "purple");
+    view.fire(60);
+    await settle();
+    assert.deepEqual(view.calls.at(-1), { accentColor: "purple" });
+    assert.equal(swatches().props.value, "purple");
+    assert.equal(windowStyle()?.["--accent"], "#953d96");
+  } finally { unmount(); }
+});

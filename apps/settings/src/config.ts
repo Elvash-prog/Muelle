@@ -11,6 +11,19 @@ export type DockAutoHideSpeed = "smooth" | "normal" | "fast";
 export type DockHidingMode = "visible" | "automatic" | "intelligent";
 /** `auto` follows Windows' light or dark mode. */
 export type Appearance = "auto" | "light" | "dark" | "frosted" | "clear" | "liquidGlass";
+/** macOS accent colors; `system` takes Windows' own. */
+export type AccentColor = "system" | "blue" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "graphite";
+/** Mirrors `muelle_config::AccentColor::rgb`. */
+export const ACCENT_COLORS: Readonly<Record<Exclude<AccentColor, "system">, string>> = {
+  blue: "#007aff",
+  purple: "#953d96",
+  pink: "#f74f9e",
+  red: "#e0383e",
+  orange: "#f7821b",
+  yellow: "#ffc726",
+  green: "#62ba46",
+  graphite: "#8c8c8c",
+};
 export interface WeatherLocation { latitudeE2: number; longitudeE2: number; updatedAt: number }
 export interface LocatedWeather extends WeatherLocation { city?: WeatherCity | null }
 export type WeatherLocationMode = "auto" | "city";
@@ -70,6 +83,8 @@ export interface Config {
   appearance: Appearance;
   /** The menu bar's own theme; null (or missing) gives it the dock's. */
   menuBarAppearance: Appearance | null;
+  /** Highlight of menus and selections; missing means `system`. */
+  accentColor?: AccentColor;
   /** The folder shown at the right of the dock, whose contents open as a menu. */
   shortcutsFolder: string | null;
 }

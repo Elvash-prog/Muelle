@@ -160,6 +160,9 @@ pub struct Config {
     /// A theme of its own for the menu bar and its menus and panels (issue
     /// #54). `None`, the default, gives it the dock's `appearance`.
     pub menu_bar_appearance: Option<Appearance>,
+    /// The highlight color of menus and selections, as macOS offers its
+    /// accent colors. `System`, the default, takes Windows' accent color.
+    pub accent_color: AccentColor,
     /// A folder shown at the right of the dock whose contents open as a
     /// menu, with a submenu for each folder inside, like a Windows 10 taskbar
     /// toolbar. Only one: the user arranges the folder as they like.
@@ -328,6 +331,43 @@ pub enum Appearance {
     #[default]
     #[serde(other)]
     Auto,
+}
+
+/// The accent colors macOS offers, plus Windows' own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AccentColor {
+    Blue,
+    Purple,
+    Pink,
+    Red,
+    Orange,
+    Yellow,
+    Green,
+    Graphite,
+    /// Windows' accent color. Also what a color added by a newer version
+    /// reads as (serde needs this fallback last).
+    #[default]
+    #[serde(other)]
+    System,
+}
+
+impl AccentColor {
+    /// The color as sRGB, or `None` for Windows' own.
+    #[must_use]
+    pub const fn rgb(self) -> Option<[u8; 3]> {
+        match self {
+            Self::Blue => Some([0, 122, 255]),
+            Self::Purple => Some([149, 61, 150]),
+            Self::Pink => Some([247, 79, 158]),
+            Self::Red => Some([224, 56, 62]),
+            Self::Orange => Some([247, 130, 27]),
+            Self::Yellow => Some([255, 199, 38]),
+            Self::Green => Some([98, 186, 70]),
+            Self::Graphite => Some([140, 140, 140]),
+            Self::System => None,
+        }
+    }
 }
 
 pub const ICON_SIZE_RANGE: (u32, u32) = (32, 96);
@@ -548,6 +588,7 @@ impl Default for Config {
             language: Language::Auto,
             appearance: Appearance::Auto,
             menu_bar_appearance: None,
+            accent_color: AccentColor::System,
             shortcuts_folder: None,
         }
     }
@@ -1360,6 +1401,20 @@ mod tests {
         // A theme from a newer version reads as automatic, as for the dock.
         let newer: Config = serde_json::from_str(r#"{"menuBarAppearance":"sepia"}"#)?;
         assert_eq!(newer.menu_bar_appearance, Some(Appearance::Auto));
+        Ok(())
+    }
+
+    #[test]
+    fn accent_color_defaults_to_windows_and_round_trips() -> Result<(), serde_json::Error> {
+        let old: Config = serde_json::from_str(r#"{"iconSize":64}"#)?;
+        assert_eq!(old.accent_color, AccentColor::System);
+        assert_eq!(AccentColor::System.rgb(), None);
+        let purple: Config = serde_json::from_str(r#"{"accentColor":"purple"}"#)?;
+        assert_eq!(purple.accent_color, AccentColor::Purple);
+        assert_eq!(serde_json::to_value(&purple)?["accentColor"], "purple");
+        // A color from a newer version reads as Windows' own.
+        let newer: Config = serde_json::from_str(r#"{"accentColor":"teal"}"#)?;
+        assert_eq!(newer.accent_color, AccentColor::System);
         Ok(())
     }
 

@@ -943,10 +943,10 @@ fn strip_mnemonic(label: &str) -> (String, Option<char>) {
     (text, mnemonic)
 }
 
-/// The user's accent color, as macOS highlights menus with its own.
+/// The chosen accent color, as macOS highlights menus with its own.
 fn accent() -> Color {
-    muelle_shell::system::accent_color()
-        .map_or(rgba(10, 132, 255, 255), |[r, g, b]| rgba(r, g, b, 255))
+    let [r, g, b] = crate::appearance::accent();
+    rgba(r, g, b, 255)
 }
 
 fn rgba(r: u8, g: u8, b: u8, a: u8) -> Color {

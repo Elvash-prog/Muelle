@@ -194,3 +194,27 @@ export function Segmented<T extends string>({ value, label, options, onChange }:
     </div>
   );
 }
+
+interface SwatchesProps<T extends string> {
+  label: string;
+  value: T;
+  options: readonly { value: T; label: string; color: string }[];
+  onChange: (value: T) => void;
+}
+
+/** Round color swatches, as macOS shows its accent colors. */
+export function Swatches<T extends string>({ label, value, options, onChange }: SwatchesProps<T>) {
+  const name = useId();
+  return (
+    <fieldset className="swatches">
+      <legend className="sr-only">{label}</legend>
+      {options.map((option) => (
+        <label className="swatch" key={option.value} title={option.label}>
+          <input type="radio" name={name} value={option.value} checked={value === option.value}
+            aria-label={option.label} onChange={() => onChange(option.value)} />
+          <span className="swatch-dot" style={{ background: option.color }} aria-hidden="true" />
+        </label>
+      ))}
+    </fieldset>
+  );
+}

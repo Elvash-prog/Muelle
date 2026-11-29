@@ -7,9 +7,9 @@
 //! draws reads `current()` when it builds, and a change rebuilds through the
 //! same keys a Windows theme change does.
 
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU8, AtomicU32, Ordering};
 
-use muelle_config::Appearance;
+use muelle_config::{AccentColor, Appearance};
 use muelle_shell::system::{transparency_enabled, uses_light_theme};
 
 /// What the glass is made of.
@@ -47,6 +47,32 @@ static CHOICE: AtomicU8 = AtomicU8::new(Appearance::Auto as u8);
 static MENU_BAR_CHOICE: AtomicU8 = AtomicU8::new(SAME);
 /// Stored for "the menu bar takes the dock's theme": no theme has this value.
 const SAME: u8 = u8::MAX;
+
+/// The chosen accent color as `0x01RRGGBB`, or 0 for Windows' own.
+static ACCENT: AtomicU32 = AtomicU32::new(0);
+
+pub fn set_accent(choice: AccentColor) {
+    ACCENT.store(encode_accent(choice.rgb()), Ordering::Relaxed);
+}
+
+fn encode_accent(rgb: Option<[u8; 3]>) -> u32 {
+    rgb.map_or(0, |[r, g, b]| {
+        (1 << 24) | (u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b)
+    })
+}
+
+fn decode_accent(stored: u32) -> Option<[u8; 3]> {
+    (stored != 0).then(|| [(stored >> 16) as u8, (stored >> 8) as u8, stored as u8])
+}
+
+/// The highlight of menus and selections: the chosen accent color, or
+/// Windows' own, or macOS blue when Windows has none.
+#[must_use]
+pub fn accent() -> [u8; 3] {
+    decode_accent(ACCENT.load(Ordering::Relaxed))
+        .or_else(muelle_shell::system::accent_color)
+        .unwrap_or([10, 132, 255])
+}
 
 pub fn set(choice: Appearance) {
     CHOICE.store(choice as u8, Ordering::Relaxed);
@@ -129,6 +155,14 @@ pub fn light() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn accent_choice_round_trips_and_system_is_empty() {
+        assert_eq!(decode_accent(encode_accent(None)), None);
+        for color in [[0, 0, 0], [0, 122, 255], [255, 255, 255]] {
+            assert_eq!(decode_accent(encode_accent(Some(color))), Some(color));
+        }
+    }
 
     #[test]
     fn explicit_palettes_remain_independent_of_windows() {

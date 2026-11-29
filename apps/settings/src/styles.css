@@ -740,3 +740,11 @@ input:focus-visible {
 .weather-city-results { list-style: none; margin: 8px 0 0; padding: 0; width: 100%; }
 .weather-city-results button { width: 100%; text-align: start; font: inherit; color: inherit; background: transparent; border: 0; border-radius: 8px; padding: 9px 10px; }
 .weather-city-results button:hover, .weather-city-results button[aria-pressed="true"] { background: var(--hover); }
+
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.swatch { position: relative; display: grid; place-items: center; width: 22px; height: 22px; cursor: default; }
+.swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; }
+.swatch-dot { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); pointer-events: none; }
+.swatch input:checked + .swatch-dot { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px currentColor; }
+.swatch:has(input:checked) { color: var(--text-dim); }
+.swatch input:focus-visible + .swatch-dot { outline: 2px solid var(--accent); outline-offset: 3px; }
