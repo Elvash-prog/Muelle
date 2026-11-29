@@ -11,6 +11,12 @@ on:
 permissions:
   contents: read
 
+# A newer push supersedes a build still running for the same branch, so two
+# runs never draft the same release at once.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     uses: ./.github/workflows/ci.yml
@@ -34,8 +40,14 @@ jobs:
         working-directory: apps/settings
         run: pnpm install --frozen-lockfile
 
-      - name: Build unsigned installer
+      # With the repository's updater key (Settings → Secrets → Actions) the
+      # installer gets the signature the in-app updater checks; without it
+      # the build is the same, unsigned for the updater.
+      - name: Build installer
         shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: ./scripts/build-installer.ps1
 
       - name: Collect installer
@@ -44,6 +56,8 @@ jobs:
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item target/release/bundle/nsis/*-setup.exe out/Muelle-Setup.exe
           Copy-Item target/release/muelle.exe out/muelle.exe
+          $signature = Get-ChildItem target/release/bundle/nsis/*-setup.exe.sig -ErrorAction SilentlyContinue
+          if ($signature) { Copy-Item $signature[0].FullName out/Muelle-Setup.exe.sig }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -82,6 +96,26 @@ jobs:
           # This version's section of CHANGELOG.md, up to the next version.
           awk -v head="## [$version]" '$0 == head {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "Muelle $version" > notes.md
-          cp out/Muelle-Setup.exe "out/Muelle_${version}_x64-setup.exe"
-          gh release create "$tag" out/Muelle-Setup.exe "out/Muelle_${version}_x64-setup.exe" \
+          setup="Muelle_${version}_x64-setup.exe"
+          cp out/Muelle-Setup.exe "out/$setup"
+          files=(out/Muelle-Setup.exe "out/$setup")
+          # latest.json is what the in-app updater reads, from the latest
+          # published release; only a signed installer can be offered there.
+          if [ -f out/Muelle-Setup.exe.sig ]; then
+            cp out/Muelle-Setup.exe.sig "out/$setup.sig"
+            repo="https://github.com/$GITHUB_REPOSITORY"
+            jq -n \
+              --arg version "$version" \
+              --arg notes "$repo/releases/tag/$tag" \
+              --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              --arg signature "$(cat "out/$setup.sig")" \
+              --arg url "$repo/releases/download/$tag/$setup" \
+              '{version: $version, notes: $notes, pub_date: $date,
+                platforms: {"windows-x86_64": {signature: $signature, url: $url}}}' \
+              > out/latest.json
+            files+=("out/$setup.sig" out/latest.json)
+          else
+            echo "::warning::No updater key: this release has no latest.json."
+          fi
+          gh release create "$tag" "${files[@]}" \
             --draft --target "$GITHUB_SHA" --title "Muelle $tag" --notes-file notes.md
