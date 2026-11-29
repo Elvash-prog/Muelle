@@ -15,7 +15,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 - A system menu at the left of the menu bar, where macOS has its Apple
   menu: About This PC, System Settings, Muelle Settings, Force Quit, Sleep,
   Restart, Shut Down, Lock Screen and Sign Out. Restart, Shut Down and Sign
-  Out ask first.
+  Out ask first. On Modern Standby computers, Sleep turns the display off,
+  as their power button does.
 
 - The Scale minimize effect, as on macOS: Settings → Windows → Minimize
   effect. The whole window shrinks into its Dock slot instead of the genie.
@@ -29,7 +30,9 @@ copia la sección de la versión que se publica a la release de GitHub.
 - Un menú del sistema a la izquierda de la barra superior, donde macOS
   tiene el menú Apple: Acerca de este PC, Configuración del sistema, Ajustes
   de Muelle, Forzar salida, Suspender, Reiniciar, Apagar, Bloquear pantalla y
-  Cerrar sesión. Reiniciar, Apagar y Cerrar sesión preguntan antes.
+  Cerrar sesión. Reiniciar, Apagar y Cerrar sesión preguntan antes. En
+  equipos con Modern Standby, Suspender apaga la pantalla, como su botón de
+  encendido.
 
 - El efecto Escala al minimizar, como en macOS: Ajustes → Ventanas → Efecto
   al minimizar. La ventana entera se encoge hasta su sitio en el Dock.

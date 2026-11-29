@@ -7,7 +7,14 @@
 
 use std::{io, os::windows::process::CommandExt, process::Command};
 
-use windows::Win32::System::{Power::SetSuspendState, Shutdown::LockWorkStation};
+use windows::Win32::{
+    Foundation::{LPARAM, WPARAM},
+    System::{
+        Power::{GetPwrCapabilities, SYSTEM_POWER_CAPABILITIES, SetSuspendState},
+        Shutdown::LockWorkStation,
+    },
+    UI::WindowsAndMessaging::{HWND_BROADCAST, PostMessageW, SC_MONITORPOWER, WM_SYSCOMMAND},
+};
 
 /// `CREATE_NO_WINDOW`: no console flashes on screen.
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -50,17 +57,38 @@ impl Session {
         match self {
             // SAFETY: No pointers; it only locks the current session.
             Self::Lock => unsafe { LockWorkStation() }.map_err(io::Error::other),
-            // Sleep, not hibernate; apps are not forced to agree.
-            // SAFETY: No pointers; failure is reported, nothing else changes.
-            Self::Sleep => {
-                if unsafe { SetSuspendState(false, false, false) } {
-                    Ok(())
-                } else {
-                    Err(io::Error::last_os_error())
-                }
-            }
+            Self::Sleep => sleep(),
             Self::Restart | Self::ShutDown | Self::SignOut => Ok(()),
         }
+    }
+}
+
+/// Sleep, as the Start menu's button does on this computer.
+fn sleep() -> io::Result<()> {
+    let mut capabilities = SYSTEM_POWER_CAPABILITIES::default();
+    // SAFETY: `capabilities` is a live, writable structure of the right type.
+    let modern_standby = unsafe { GetPwrCapabilities(&raw mut capabilities) } && capabilities.AoAc;
+    if modern_standby {
+        // Modern Standby computers (most recent laptops) ignore or misread
+        // SetSuspendState; turning the display off is how their power button
+        // enters standby. Posted, so no hung window can block the dock.
+        // SAFETY: A broadcast system command with no pointers.
+        return unsafe {
+            PostMessageW(
+                Some(HWND_BROADCAST),
+                WM_SYSCOMMAND,
+                WPARAM(SC_MONITORPOWER as usize),
+                LPARAM(2),
+            )
+        }
+        .map_err(io::Error::other);
+    }
+    // Sleep, not hibernate; apps are not forced to agree.
+    // SAFETY: No pointers; failure is reported, nothing else changes.
+    if unsafe { SetSuspendState(false, false, false) } {
+        Ok(())
+    } else {
+        Err(io::Error::last_os_error())
     }
 }
 

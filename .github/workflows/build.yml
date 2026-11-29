@@ -51,8 +51,8 @@ jobs:
           path: out
           retention-days: 14
 
-  # Once per version: the first green build of a new workspace version opens
-  # a draft release v<version> with the unsigned installer. Publish it by hand.
+  # Each green build drafts release v<version> with the unsigned installer,
+  # until that version is published by hand.
   release:
     needs: installer
     runs-on: ubuntu-latest
@@ -70,9 +70,14 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
           tag="v$version"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "$tag already exists; nothing to do."
-            exit 0
+          # A published release stays as it is; an unpublished draft is
+          # replaced, so it always carries this version's latest build.
+          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$draft" != "true" ]; then
+              echo "$tag is already published; nothing to do."
+              exit 0
+            fi
+            gh release delete "$tag" --yes
           fi
           # This version's section of CHANGELOG.md, up to the next version.
           awk -v head="## [$version]" '$0 == head {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
