@@ -1,4 +1,4 @@
-use super::{Strings, SystemMenu};
+use super::{ControlCenter, Strings, SystemMenu};
 
 pub(super) const TEXT: Strings = Strings {
     open: "فتح",
@@ -42,6 +42,15 @@ pub(super) const TEXT: Strings = Strings {
     remove_from_dock: "إزالة من Dock",
     shell_operation_failed: "تعذر بدء العملية. حاول مجددًا بعد قليل.",
     keyboard_settings: "إعدادات اللغة ولوحة المفاتيح…",
+    control_center: ControlCenter {
+        wifi: "Wi‑Fi",
+        bluetooth: "بلوتوث",
+        on: "تشغيل",
+        off: "إيقاف",
+        dark_mode: "الوضع الداكن",
+        more: "مزيد من عناصر التحكم",
+        sound: "الصوت",
+    },
     system_menu: SystemMenu {
         about: "حول هذا الحاسوب",
         system_settings: "إعدادات النظام…",

@@ -173,7 +173,7 @@ pub fn menu_bar_mirror_event(hwnd: HWND, event: crate::menubar::MirrorEvent) -> 
                 }
                 MirrorEvent::Release(x, y) => {
                     let seek = bar.release_progress(Some(x));
-                    let volume = bar.release_volume(Some(y))?;
+                    let volume = bar.release_volume(Some((x, y)))?;
                     if seek {
                         bar.progress_tick(&gfx)?;
                     }
@@ -239,7 +239,7 @@ pub fn menu_bar_slider_release(point: Option<(f32, f32)>) -> bool {
     with_app_value("control multimedia", |app| match &mut app.menubar {
         Some(bar) => {
             let seek = bar.release_progress(point.map(|point| point.0));
-            let volume = bar.release_volume(point.map(|point| point.1))?;
+            let volume = bar.release_volume(point)?;
             if seek {
                 bar.progress_tick(&app.gfx)?;
             }

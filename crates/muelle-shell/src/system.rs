@@ -141,6 +141,47 @@ pub fn accent_color() -> Option<[u8; 3]> {
     Some([r, g, b])
 }
 
+/// Windows' dark mode for apps and the system together, as macOS's Control
+/// Center switches its appearance. Every app hears it through the same
+/// setting change Windows' own Settings sends.
+pub fn set_dark_mode(dark: bool) -> windows::core::Result<()> {
+    use windows::Win32::{
+        Foundation::{LPARAM, WPARAM},
+        System::Registry::{REG_DWORD, RegSetKeyValueW},
+        UI::WindowsAndMessaging::{
+            HWND_BROADCAST, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_SETTINGCHANGE,
+        },
+    };
+    let light = u32::from(!dark);
+    for name in [w!("AppsUseLightTheme"), w!("SystemUsesLightTheme")] {
+        // SAFETY: `light` is a live 4-byte DWORD for the duration of the call.
+        unsafe {
+            RegSetKeyValueW(
+                HKEY_CURRENT_USER,
+                w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+                name,
+                REG_DWORD.0,
+                Some((&raw const light).cast()),
+                size_of::<u32>() as u32,
+            )
+        }
+        .ok()?;
+    }
+    // SAFETY: A broadcast with a static string; hung windows are skipped.
+    unsafe {
+        SendMessageTimeoutW(
+            HWND_BROADCAST,
+            WM_SETTINGCHANGE,
+            WPARAM(0),
+            LPARAM(w!("ImmersiveColorSet").as_ptr() as isize),
+            SMTO_ABORTIFHUNG,
+            200,
+            None,
+        );
+    }
+    Ok(())
+}
+
 fn personalize(name: PCWSTR) -> Option<u32> {
     let mut value = 0u32;
     let mut size = size_of::<u32>() as u32;

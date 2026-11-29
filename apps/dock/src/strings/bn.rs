@@ -1,4 +1,4 @@
-use super::{Strings, SystemMenu};
+use super::{ControlCenter, Strings, SystemMenu};
 
 pub(super) const TEXT: Strings = Strings {
     open: "খুলুন",
@@ -42,6 +42,15 @@ pub(super) const TEXT: Strings = Strings {
     remove_from_dock: "ডক থেকে সরান",
     shell_operation_failed: "কাজ শুরু করা যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
     keyboard_settings: "ভাষা ও কীবোর্ড সেটিংস…",
+    control_center: ControlCenter {
+        wifi: "ওয়াই‑ফাই",
+        bluetooth: "ব্লুটুথ",
+        on: "চালু",
+        off: "বন্ধ",
+        dark_mode: "ডার্ক মোড",
+        more: "আরও নিয়ন্ত্রণ",
+        sound: "শব্দ",
+    },
     system_menu: SystemMenu {
         about: "এই PC সম্পর্কে",
         system_settings: "সিস্টেম সেটিংস…",

@@ -30,6 +30,16 @@ pub struct SystemMenu {
     pub confirm_sign_out: &'static str,
 }
 
+pub struct ControlCenter {
+    pub wifi: &'static str,
+    pub bluetooth: &'static str,
+    pub on: &'static str,
+    pub off: &'static str,
+    pub dark_mode: &'static str,
+    pub more: &'static str,
+    pub sound: &'static str,
+}
+
 pub struct Strings {
     pub open: &'static str,
     pub new_window: &'static str,
@@ -74,6 +84,8 @@ pub struct Strings {
     pub keyboard_settings: &'static str,
     /// The menu bar's system menu, as macOS's Apple menu.
     pub system_menu: SystemMenu,
+    /// The menu bar's Control Center, as macOS's.
+    pub control_center: ControlCenter,
     pub keyboard: &'static str,
     pub jump_pinned: &'static str,
     pub jump_frequent: &'static str,

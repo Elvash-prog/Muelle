@@ -1,4 +1,4 @@
-use super::{Strings, SystemMenu};
+use super::{ControlCenter, Strings, SystemMenu};
 
 pub(super) const TEXT: Strings = Strings {
     open: "खोलें",
@@ -42,6 +42,15 @@ pub(super) const TEXT: Strings = Strings {
     remove_from_dock: "डॉक से हटाएँ",
     shell_operation_failed: "कार्रवाई शुरू नहीं हो सकी। कुछ देर बाद फिर कोशिश करें।",
     keyboard_settings: "भाषा और कीबोर्ड सेटिंग्स…",
+    control_center: ControlCenter {
+        wifi: "वाई‑फ़ाई",
+        bluetooth: "ब्लूटूथ",
+        on: "चालू",
+        off: "बंद",
+        dark_mode: "डार्क मोड",
+        more: "और नियंत्रण",
+        sound: "ध्वनि",
+    },
     system_menu: SystemMenu {
         about: "इस PC के बारे में",
         system_settings: "सिस्टम सेटिंग्स…",

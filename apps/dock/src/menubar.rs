@@ -133,6 +133,10 @@ const BUBBLE_MUSIC_WIDTH: f32 = 164.0;
 const BUBBLE_PROVIDER_WIDTH: f32 = 62.0;
 const BUBBLE_USAGE_PADDING: f32 = 16.0;
 const PANEL_GAP: f32 = 5.0;
+/// The Control Center's size and the thickness of its slider, in logical pixels.
+const CONTROL_WIDTH: f32 = 300.0;
+const CONTROL_HEIGHT: f32 = 196.0;
+const CONTROL_SLIDER: f32 = 20.0;
 const PANEL_RADIUS: f32 = 18.0;
 const PANEL_SHADOW_MARGIN: f32 = 20.0;
 const WM_POWERBROADCAST: u32 = 0x0218;
@@ -234,6 +238,10 @@ pub(crate) mod glyph {
     pub const BLUETOOTH: char = '\u{E702}';
     /// The bell of the Windows 11 notification center ("Ringer").
     pub const NOTIFICATIONS: char = '\u{EA8F}';
+    /// The Control Center's dark mode tile (a moon, "QuietHours").
+    pub const DARK_MODE: char = '\u{E708}';
+    /// The Control Center's tile for Windows' own quick settings ("Settings").
+    pub const MORE_CONTROLS: char = '\u{E713}';
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -352,6 +360,7 @@ impl Look {
     fn panel_content_height(&self) -> f32 {
         match self.panel {
             Some(Island::Music | Island::Volume) => 180.0,
+            Some(Island::Control) => CONTROL_HEIGHT,
             Some(Island::Usage) => {
                 74.0 + Provider::ALL
                     .into_iter()
@@ -384,6 +393,19 @@ enum Island {
     /// The volume slider under the speaker icon (issue #55): not opened
     /// from the island, so it has no trigger there.
     Volume,
+    /// macOS's Control Center, under its icon: Wi-Fi, Bluetooth, dark mode
+    /// and the sound slider. Like `Volume`, it has no trigger in the island.
+    Control,
+}
+
+/// What a Control Center tile does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ControlAction {
+    WiFi,
+    Bluetooth,
+    DarkMode,
+    /// Windows' own quick settings, for everything else.
+    More,
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -432,8 +454,18 @@ impl SeekGesture {
 #[derive(Clone, Copy, Default, PartialEq)]
 struct VolumeTrack {
     center_x: f32,
+    /// The track's ends: top and bottom, or left and right when `horizontal`.
     top: f32,
     bottom: f32,
+    /// The Control Center's slider runs left to right.
+    horizontal: bool,
+}
+
+impl VolumeTrack {
+    /// The pointer coordinate along the track.
+    fn along(self, x: f32, y: f32) -> f32 {
+        if self.horizontal { x } else { y }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -445,6 +477,7 @@ enum IslandAction {
     Mute,
     Refresh,
     ScrollUsage(i8),
+    Control(ControlAction),
 }
 
 #[derive(Clone, Copy)]
@@ -482,9 +515,15 @@ struct VolumeControls {
     fill: CompositionRoundedRectangleGeometry,
     value: SpriteVisual,
     geometry: IslandGeometry,
+    /// The track's length: its height, or its width when `horizontal`.
     height: f32,
     position_percent: Option<u8>,
     label_percent: u8,
+    /// The Control Center's slider: left to right, its percentage at the
+    /// right end of its title row (`label_right`, `label_top`).
+    horizontal: bool,
+    label_right: f32,
+    label_top: f32,
 }
 
 /// Only the progress fill and time labels change while the popup is open.
@@ -552,11 +591,21 @@ impl VolumeControls {
         }
         let px = |v| self.geometry.px(v);
         let filled = self.height * f32::from(percent) / 100.0;
-        self.fill.SetSize(Vector2::new(px(4.0), filled))?;
-        self.fill
-            .SetOffset(Vector2::new(0.0, self.height - filled))?;
-        self.fill
-            .SetCornerRadius(Vector2::new(px(2.0), px(2.0).min(filled / 2.0)))?;
+        if self.horizontal {
+            let thickness = px(CONTROL_SLIDER);
+            self.fill.SetSize(Vector2::new(filled, thickness))?;
+            self.fill.SetOffset(Vector2::new(0.0, 0.0))?;
+            self.fill.SetCornerRadius(Vector2::new(
+                (thickness / 2.0).min(filled / 2.0),
+                thickness / 2.0,
+            ))?;
+        } else {
+            self.fill.SetSize(Vector2::new(px(4.0), filled))?;
+            self.fill
+                .SetOffset(Vector2::new(0.0, self.height - filled))?;
+            self.fill
+                .SetCornerRadius(Vector2::new(px(2.0), px(2.0).min(filled / 2.0)))?;
+        }
         self.position_percent = Some(percent);
         Ok(())
     }
@@ -575,11 +624,15 @@ impl VolumeControls {
                 .SetBrush(&label.brush.cast::<CompositionBrush>()?)?;
             self.value
                 .SetSize(Vector2::new(label.width, label.height))?;
-            self.value.SetOffset(Vector3::new(
-                (self.geometry.width - label.width) / 2.0,
-                self.geometry.px(12.0),
-                0.0,
-            ))?;
+            let (x, y) = if self.horizontal {
+                (self.label_right - label.width, self.label_top)
+            } else {
+                (
+                    (self.geometry.width - label.width) / 2.0,
+                    self.geometry.px(12.0),
+                )
+            };
+            self.value.SetOffset(Vector3::new(x, y, 0.0))?;
             self.label_percent = percent;
         }
         Ok(())
@@ -1900,9 +1953,40 @@ impl MenuBar {
         self.refresh(gfx)
     }
 
+    /// A Control Center tile was clicked. Toggles keep the panel open, as on
+    /// macOS; the bar redraws when Windows reports the change.
+    fn control(&mut self, gfx: &Gfx, control: ControlAction) -> Result<()> {
+        match control {
+            ControlAction::WiFi => {
+                let on = matches!(self.status.network, Network::Wifi { .. });
+                muelle_shell::radios::set(muelle_shell::radios::Kind::WiFi, !on);
+            }
+            ControlAction::Bluetooth => {
+                let on = self.status.bluetooth_on;
+                muelle_shell::radios::set(muelle_shell::radios::Kind::Bluetooth, !on);
+            }
+            ControlAction::DarkMode => {
+                if let Err(error) = system::set_dark_mode(system::uses_light_theme()) {
+                    muelle_shell::log::line(&format!("modo oscuro: {error}"));
+                }
+            }
+            ControlAction::More => {
+                self.dismiss_island(gfx)?;
+                launcher::open_quick_settings();
+            }
+        }
+        Ok(())
+    }
+
     /// The volume slider under the speaker icon (issue #55).
     fn open_volume_panel(&mut self, gfx: &Gfx) -> Result<()> {
-        self.panel = Some(Island::Volume);
+        self.open_panel(gfx, Island::Volume)
+    }
+
+    /// Opens a popup that hangs under its bar icon (the volume slider, the
+    /// Control Center); leaving it with the pointer closes it.
+    fn open_panel(&mut self, gfx: &Gfx, island: Island) -> Result<()> {
+        self.panel = Some(island);
         let mut track = TRACKMOUSEEVENT {
             cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
             dwFlags: TME_LEAVE,
@@ -2107,7 +2191,7 @@ impl MenuBar {
         }
         if let Some(span) = self.volume_drag {
             let y = (point.y - self.bounds.top) as f32;
-            self.queue_volume(span, y);
+            self.queue_volume(span, span.along(x, y));
             // A nonactivating background window may not receive mouse-up
             // outside its visible bounds. Reuse the existing popup pointer
             // check to finish the gesture without ever stealing app focus.
@@ -2115,7 +2199,7 @@ impl MenuBar {
             if pressed {
                 return self.paint_volume_preview(gfx);
             }
-            self.release_volume(Some(y))?;
+            self.release_volume(Some((x, y)))?;
         }
         let within_bar = point.x >= self.bounds.left
             && point.x < self.bounds.right
@@ -2143,12 +2227,12 @@ impl MenuBar {
             return self.progress_tick(gfx);
         }
         if let Some(span) = self.volume_drag {
-            self.queue_volume(span, y);
+            self.queue_volume(span, span.along(x, y));
             return self.paint_volume_preview(gfx);
         }
         let span = if y >= (self.bounds.bottom - self.bounds.top) as f32 {
             self.panel_span
-        } else if self.panel == Some(Island::Volume) {
+        } else if matches!(self.panel, Some(Island::Volume | Island::Control)) {
             // Opened from the speaker, not the island: resting on it, or above
             // the slider, keeps it open; moving along the bar closes it.
             self.volume_row_span
@@ -2476,6 +2560,7 @@ impl MenuBar {
                     self.scroll_usage(f32::from(direction) * 72.0)?;
                     return Ok(());
                 }
+                IslandAction::Control(control) => return self.control(gfx, control),
             }
             self.refresh(gfx)?;
             if matches!(action, IslandAction::Toggle(Island::Music)) && self.mirror.is_none() {
@@ -2486,8 +2571,10 @@ impl MenuBar {
         if y >= (self.bounds.bottom - self.bounds.top) as f32 {
             return Ok(());
         }
-        // A second click on the speaker closes its slider, as macOS does.
+        // A second click on the speaker closes its slider, as macOS does;
+        // the same for the Control Center's icon.
         let volume_was_open = self.panel == Some(Island::Volume);
+        let control_was_open = self.panel == Some(Island::Control);
         self.dismiss_island(gfx)?;
         let hit = self
             .zones
@@ -2502,7 +2589,11 @@ impl MenuBar {
         });
         match hit.map(|(_, _, action)| *action) {
             Some(Action::AccessoryIndicator) => {}
-            Some(Action::QuickSettings) => launcher::open_quick_settings(),
+            Some(Action::QuickSettings) => {
+                if !control_was_open {
+                    self.open_panel(gfx, Island::Control)?;
+                }
+            }
             Some(Action::Notifications) => launcher::open_notifications(),
             Some(Action::Clock) => match &self.clock_target {
                 // A target that no longer opens (an uninstalled app) falls
@@ -2775,7 +2866,11 @@ impl MenuBar {
             .look
             .as_ref()
             .is_some_and(|old| old.screen != look.screen || old.scale != look.scale);
-        if !matches!(look.panel, Some(Island::Music | Island::Volume)) || moved {
+        if !matches!(
+            look.panel,
+            Some(Island::Music | Island::Volume | Island::Control)
+        ) || moved
+        {
             self.release_volume(None)?;
         }
         if look.panel != Some(Island::Music)
@@ -3091,6 +3186,7 @@ impl MenuBar {
             items.push((symbol(&[(glyph::WIDGETS, 1.0)])?, Action::Widgets));
         }
         let mut speaker = None;
+        let mut control_icon = None;
         for (index, (item, action)) in items.iter().enumerate() {
             let zone_right = right;
             if let Some((_, label)) = battery_label
@@ -3106,6 +3202,9 @@ impl MenuBar {
             place(&layers, item, left)?;
             if *action == Action::Sound {
                 speaker = Some((left, left + item.width));
+            }
+            if *action == Action::QuickSettings {
+                control_icon = Some((left, left + item.width));
             }
             // The battery icon and its percentage form one control.
             // Accessory readings are passive status indicators, not controls.
@@ -3192,9 +3291,30 @@ impl MenuBar {
                 right: span.right.max(right),
             };
         }
+        let control_zone = control_icon.filter(|_| look.panel == Some(Island::Control));
+        if let Some((left, right)) = control_zone {
+            let span = panel_span_under((left + right) / 2.0, width, px(CONTROL_WIDTH), look.scale);
+            let geometry = IslandGeometry::new(span, height + px(PANEL_GAP), look);
+            let theme = look.popup_theme();
+            let content = popup_surface(
+                gfx,
+                theme,
+                &layers,
+                geometry,
+                px(CONTROL_HEIGHT),
+                px(PANEL_RADIUS),
+            )?;
+            self.draw_control_center(gfx, &content, geometry, look)?;
+            self.panel_span = span;
+            self.volume_row_span = Span {
+                left: span.left.min(left),
+                right: span.right.max(right),
+            };
+        }
         // While the slider is open, a click on the speaker reaches the bar
-        // (to close it) instead of dismissing it first from the hook.
-        let (speaker_left, speaker_right) = speaker_zone.unwrap_or_default();
+        // (to close it) instead of dismissing it first from the hook; the
+        // same for the Control Center's icon.
+        let (speaker_left, speaker_right) = speaker_zone.or(control_zone).unwrap_or_default();
         if let Some(drag) = self.volume_drag {
             let new_span = self.island_hits.iter().find_map(|hit| match hit.action {
                 IslandAction::Volume(span) => Some(span),
@@ -3393,7 +3513,7 @@ impl MenuBar {
                         }
                     }
                 }
-                Island::Volume => {}
+                Island::Volume | Island::Control => {}
                 Island::Usage => {
                     let anchors = match style {
                         IslandStyle::Notch => {
@@ -3412,7 +3532,7 @@ impl MenuBar {
             let (left, right) = match kind {
                 Island::Music => (span.left, divider.unwrap_or(span.right)),
                 Island::Usage => (divider.unwrap_or(span.left), span.right),
-                Island::Volume => (span.left, span.right),
+                Island::Volume | Island::Control => (span.left, span.right),
             };
             self.island_hits.push(IslandHit {
                 bounds: (left, 0.0, right, bar_height),
@@ -3423,7 +3543,7 @@ impl MenuBar {
             }
             let desired = px(match kind {
                 Island::Music => 360.0,
-                Island::Usage | Island::Volume => ISLAND_EXPANDED_WIDTH,
+                Island::Usage | Island::Volume | Island::Control => ISLAND_EXPANDED_WIDTH,
             });
             self.panel_span = match style {
                 IslandStyle::Notch => panel_span(span, width, desired),
@@ -3465,7 +3585,7 @@ impl MenuBar {
                 Island::Usage => {
                     self.draw_usage_panel(gfx, &content, geometry, height, look, &providers)?
                 }
-                Island::Volume => {}
+                Island::Volume | Island::Control => {}
             }
         }
         Ok(())
@@ -3774,6 +3894,245 @@ impl MenuBar {
         Ok(())
     }
 
+    /// macOS's Control Center: two rows of round-icon tiles over the sound
+    /// slider. Lit tiles take the accent color, as on macOS.
+    fn draw_control_center(
+        &mut self,
+        gfx: &Gfx,
+        layers: &VisualCollection,
+        geometry: IslandGeometry,
+        look: &Look,
+    ) -> Result<()> {
+        let px = |v| geometry.px(v);
+        let c = &gfx.compositor;
+        let ink = geometry.ink();
+        let text = &strings::text().control_center;
+        let [r, g, b] = appearance::accent();
+        let accent = rgba(r, g, b, 255);
+        let tile_fill = geometry.control_fill();
+        let column = (geometry.width - px(12.0) * 2.0 - px(8.0)) / 2.0;
+        let columns = [px(12.0), px(12.0) + column + px(8.0)];
+        let dark_mode = !system::uses_light_theme();
+        let tiles = [
+            (
+                text.wifi,
+                crate::gfx::network_glyph::WIFI_FULL,
+                Some(matches!(look.status.network, Network::Wifi { .. })),
+                ControlAction::WiFi,
+            ),
+            (
+                text.bluetooth,
+                glyph::BLUETOOTH,
+                Some(look.status.bluetooth_on),
+                ControlAction::Bluetooth,
+            ),
+            (
+                text.dark_mode,
+                glyph::DARK_MODE,
+                Some(dark_mode),
+                ControlAction::DarkMode,
+            ),
+            (text.more, glyph::MORE_CONTROLS, None, ControlAction::More),
+        ];
+        for (index, (name, symbol, on, action)) in tiles.into_iter().enumerate() {
+            // The first row is taller and says whether each radio is on.
+            let first_row = index < 2;
+            let (top, height) = if first_row {
+                (px(12.0), px(64.0))
+            } else {
+                (px(84.0), px(44.0))
+            };
+            let left = columns[index % 2];
+            add_rounded_box(
+                c,
+                layers,
+                left,
+                top,
+                column,
+                height,
+                px(14.0),
+                tile_fill,
+                Some(geometry.border()),
+            )?;
+            let lit = on == Some(true);
+            let circle = if first_row { px(32.0) } else { px(28.0) };
+            let circle_left = left + px(8.0);
+            let circle_top = top + (height - circle) / 2.0;
+            add_rounded_box(
+                c,
+                layers,
+                circle_left,
+                circle_top,
+                circle,
+                circle,
+                circle / 2.0,
+                if lit { accent } else { tile_fill },
+                None,
+            )?;
+            let icon = gfx.glyph_brush(
+                &[(symbol, 1.0)],
+                geometry.scale,
+                if lit { Ink::Light } else { ink },
+            )?;
+            add_visual(
+                c,
+                layers,
+                &icon.brush.cast()?,
+                circle_left + (circle - icon.width) / 2.0,
+                circle_top + (circle - icon.height) / 2.0,
+                icon.width,
+                icon.height,
+            )?;
+            let text_left = circle_left + circle + px(8.0);
+            if let (true, Some(on)) = (first_row, on) {
+                add_panel_text(
+                    gfx,
+                    layers,
+                    name,
+                    text_left,
+                    top + px(14.0),
+                    geometry.scale,
+                    12.5,
+                    true,
+                    ink,
+                    0.94,
+                )?;
+                add_panel_text(
+                    gfx,
+                    layers,
+                    if on { text.on } else { text.off },
+                    text_left,
+                    top + px(33.0),
+                    geometry.scale,
+                    11.0,
+                    false,
+                    ink,
+                    0.6,
+                )?;
+            } else {
+                let label = gfx.text_brush_sized(name, geometry.scale, 12.0, true, ink)?;
+                add_visual(
+                    c,
+                    layers,
+                    &label.brush.cast()?,
+                    text_left,
+                    top + (height - label.height) / 2.0,
+                    label.width.min(left + column - text_left - px(6.0)),
+                    label.height,
+                )?
+                .SetOpacity(0.94)?;
+            }
+            self.island_hits.push(geometry.hit(
+                left,
+                top,
+                column,
+                height,
+                IslandAction::Control(action),
+            ));
+        }
+
+        // The sound slider, a wide white bar as on macOS.
+        let Some(volume) = look.status.volume else {
+            return Ok(());
+        };
+        let (block_left, block_top) = (px(12.0), px(136.0));
+        let block_width = geometry.width - px(24.0);
+        add_rounded_box(
+            c,
+            layers,
+            block_left,
+            block_top,
+            block_width,
+            px(48.0),
+            px(14.0),
+            tile_fill,
+            Some(geometry.border()),
+        )?;
+        let title_top = block_top + px(5.0);
+        add_panel_text(
+            gfx,
+            layers,
+            text.sound,
+            block_left + px(12.0),
+            title_top,
+            geometry.scale,
+            11.5,
+            true,
+            ink,
+            0.94,
+        )?;
+        let track_left = block_left + px(12.0);
+        let track_width = block_width - px(24.0);
+        let thickness = px(CONTROL_SLIDER);
+        let track_top = block_top + px(22.0);
+        add_rounded_box(
+            c,
+            layers,
+            track_left,
+            track_top,
+            track_width,
+            thickness,
+            thickness / 2.0,
+            geometry.control_fill(),
+            Some(geometry.border()),
+        )?;
+        let (_, fill) = retained_rounded_box(
+            c,
+            layers,
+            track_left,
+            track_top,
+            track_width,
+            thickness,
+            thickness / 2.0,
+            if geometry.light {
+                rgba(40, 48, 58, 220)
+            } else {
+                rgba(240, 244, 250, 235)
+            },
+            None,
+        )?;
+        let percent = self.volume_target.unwrap_or(volume.percent);
+        let label =
+            gfx.text_brush_sized(&format!("{percent}%"), geometry.scale, 10.5, false, ink)?;
+        let label_right = track_left + track_width;
+        let value = add_visual(
+            c,
+            layers,
+            &label.brush.cast()?,
+            label_right - label.width,
+            title_top,
+            label.width,
+            label.height,
+        )?;
+        value.SetOpacity(0.7)?;
+        let mut controls = VolumeControls {
+            fill,
+            value,
+            geometry,
+            height: track_width,
+            position_percent: None,
+            label_percent: percent,
+            horizontal: true,
+            label_right,
+            label_top: title_top,
+        };
+        controls.move_to(percent)?;
+        self.volume_controls = Some(controls);
+        self.island_hits.push(geometry.hit(
+            track_left - px(4.0),
+            track_top - px(6.0),
+            track_width + px(8.0),
+            thickness + px(12.0),
+            IslandAction::Volume(VolumeTrack {
+                center_x: 0.0,
+                top: geometry.left + track_left,
+                bottom: geometry.left + track_left + track_width,
+                horizontal: true,
+            }),
+        ));
+        Ok(())
+    }
+
     fn draw_volume_capsule(
         &mut self,
         gfx: &Gfx,
@@ -3855,6 +4214,9 @@ impl MenuBar {
                 height,
                 position_percent: None,
                 label_percent: percent,
+                horizontal: false,
+                label_right: 0.0,
+                label_top: 0.0,
             };
             controls.move_to(percent)?;
             self.volume_controls = Some(controls);
@@ -3867,6 +4229,7 @@ impl MenuBar {
                     center_x: geometry.left + geometry.width / 2.0,
                     top: geometry.top + top,
                     bottom: geometry.top + top + height,
+                    horizontal: false,
                 }),
             ));
         }
@@ -4155,7 +4518,7 @@ impl MenuBar {
         unsafe {
             SetCapture(self.hwnd);
         }
-        self.queue_volume(span, y);
+        self.queue_volume(span, span.along(x, y));
         self.paint_volume_preview(gfx)
     }
 
@@ -4260,13 +4623,13 @@ impl MenuBar {
         Ok(())
     }
 
-    pub fn release_volume(&mut self, y: Option<f32>) -> Result<bool> {
+    pub fn release_volume(&mut self, point: Option<(f32, f32)>) -> Result<bool> {
         let Some(span) = self.volume_drag.take() else {
-            return Ok(y.is_some() && std::mem::take(&mut self.suppress_volume_release));
+            return Ok(point.is_some() && std::mem::take(&mut self.suppress_volume_release));
         };
         self.suppress_volume_release = true;
-        if let Some(y) = y {
-            self.queue_volume(span, y);
+        if let Some((x, y)) = point {
+            self.queue_volume(span, span.along(x, y));
         }
         // Clear state first: ReleaseCapture posts a capture-lost notification.
         unsafe {
@@ -4299,7 +4662,25 @@ fn volume_percent(span: VolumeTrack, y: f32) -> u8 {
     if height <= 0.0 || !y.is_finite() {
         return 0;
     }
-    (((span.bottom - y) / height).clamp(0.0, 1.0) * 100.0).round() as u8
+    let share = if span.horizontal {
+        (y - span.top) / height
+    } else {
+        (span.bottom - y) / height
+    };
+    (share.clamp(0.0, 1.0) * 100.0).round() as u8
+}
+
+/// A popup `panel` pixels wide centred under the bar icon at `center`, kept
+/// on screen.
+fn panel_span_under(center: f32, width: f32, panel: f32, scale: f32) -> Span {
+    let margin = (8.0 * scale).round();
+    let left = (center - panel / 2.0)
+        .round()
+        .clamp(margin, (width - margin - panel).max(margin));
+    Span {
+        left,
+        right: left + panel,
+    }
 }
 
 /// The volume capsule centred under the speaker icon at `center`, kept on
@@ -4426,6 +4807,7 @@ fn available_panel(open: Option<Island>, music: bool, usage: bool, volume: bool)
         Island::Music => music,
         Island::Usage => usage,
         Island::Volume => volume,
+        Island::Control => true,
     })
 }
 
@@ -5729,6 +6111,90 @@ mod island_tests {
     }
 
     #[test]
+    fn control_center_hangs_under_its_icon_and_stays_on_screen() {
+        let span = panel_span_under(1800.0, 1920.0, 300.0, 1.0);
+        assert_eq!((span.left, span.right), (1612.0, 1912.0));
+        let span = panel_span_under(960.0, 1920.0, 300.0, 1.0);
+        assert_eq!((span.left, span.right), (810.0, 1110.0));
+        let span = panel_span_under(10.0, 1920.0, 300.0, 2.0);
+        assert_eq!(span.left, 16.0);
+        // The Control Center has nothing to lose: it stays open.
+        assert_eq!(
+            available_panel(Some(Island::Control), false, false, false),
+            Some(Island::Control)
+        );
+    }
+
+    #[test]
+    #[ignore = "Hidden compositor fixture; synthetic volume, no radio, theme or audio changes"]
+    fn native_control_center_hangs_under_its_icon_with_tiles_and_a_slider() -> Result<()> {
+        use anyhow::Context;
+        use windows::Win32::System::WinRT::{
+            CreateDispatcherQueueController, DQTAT_COM_STA, DQTYPE_THREAD_CURRENT,
+            DispatcherQueueOptions,
+        };
+        // SAFETY: All composition objects stay on this test's STA thread.
+        let _queue = unsafe {
+            CreateDispatcherQueueController(DispatcherQueueOptions {
+                dwSize: size_of::<DispatcherQueueOptions>() as u32,
+                threadType: DQTYPE_THREAD_CURRENT,
+                apartmentType: DQTAT_COM_STA,
+            })?
+        };
+        let gfx = Gfx::new()?;
+        let mut bar = MenuBar::create(&gfx, false, false, true, MenuBarWidgets::default())?;
+        bar.set_visible(false)?;
+        bar.audio = None;
+        bar.status.volume = Some(Volume {
+            muted: false,
+            level: 2,
+            percent: 40,
+        });
+        bar.refresh(&gfx)?;
+        let (left, right, _) = *bar
+            .zones
+            .iter()
+            .find(|(_, _, action)| *action == Action::QuickSettings)
+            .context("control center zone")?;
+        let x = (left + right) / 2.0;
+        bar.click(&gfx, x, 10.0)?;
+        assert_eq!(bar.panel, Some(Island::Control));
+        let center = (bar.panel_span.left + bar.panel_span.right) / 2.0;
+        assert!(bar.panel_span.width() > 0.0);
+        assert!(center > left - 160.0 && center < right + 160.0);
+        for action in [
+            ControlAction::WiFi,
+            ControlAction::Bluetooth,
+            ControlAction::DarkMode,
+            ControlAction::More,
+        ] {
+            assert!(
+                bar.island_hits
+                    .iter()
+                    .any(|hit| matches!(hit.action, IslandAction::Control(a) if a == action))
+            );
+        }
+        let slider = bar
+            .island_hits
+            .iter()
+            .find_map(|hit| match hit.action {
+                IslandAction::Volume(track) => Some(track),
+                _ => None,
+            })
+            .context("sound slider")?;
+        assert!(slider.horizontal);
+        assert!(bar.volume_controls.is_some());
+        // Resting on the icon or the panel keeps it; a second click closes it.
+        bar.pointer_moved(&gfx, x, 10.0)?;
+        let below = (bar.bounds.bottom - bar.bounds.top) as f32 + 20.0;
+        bar.pointer_moved(&gfx, center, below)?;
+        assert_eq!(bar.panel, Some(Island::Control));
+        bar.click(&gfx, x, 10.0)?;
+        assert_eq!(bar.panel, None);
+        Ok(())
+    }
+
+    #[test]
     #[ignore = "Hidden compositor fixture; synthetic Bluetooth states, no hardware changes"]
     fn native_bluetooth_indicator_appears_only_for_an_enabled_system_radio() -> Result<()> {
         use anyhow::Context;
@@ -5941,7 +6407,7 @@ mod island_tests {
                 && bar.pending_volume.is_none()
                 && bar.volume_target.is_none()
         );
-        assert!(bar.release_volume(Some(span.bottom))?); // Late up must not activate another button.
+        assert!(bar.release_volume(Some((span.center_x, span.bottom)))?); // Late up must not activate another button.
         let span = bar
             .island_hits
             .iter()
@@ -5975,6 +6441,7 @@ mod island_tests {
             center_x: 200.0,
             top: 100.0,
             bottom: 300.0,
+            horizontal: false,
         };
         for (y, expected) in [
             (-100.0, 100),
@@ -5989,6 +6456,34 @@ mod island_tests {
             assert_eq!(volume_percent(span, y), expected);
         }
         assert_eq!(volume_percent(VolumeTrack::default(), 1.0), 0);
+    }
+
+    #[test]
+    fn horizontal_volume_coordinates_increase_rightwards_and_clamp() {
+        let span = VolumeTrack {
+            center_x: 0.0,
+            top: 100.0,
+            bottom: 300.0,
+            horizontal: true,
+        };
+        for (x, expected) in [
+            (0.0, 0),
+            (100.0, 0),
+            (200.0, 50),
+            (300.0, 100),
+            (900.0, 100),
+        ] {
+            assert_eq!(volume_percent(span, x), expected);
+        }
+        assert_eq!(span.along(250.0, 10.0), 250.0);
+        assert_eq!(
+            VolumeTrack {
+                horizontal: false,
+                ..span
+            }
+            .along(250.0, 10.0),
+            10.0
+        );
     }
 
     #[test]
@@ -6246,6 +6741,7 @@ mod island_tests {
             center_x: 200.0,
             top: 100.0,
             bottom: 300.0,
+            horizontal: false,
         };
         bar.volume_drag = Some(span); // No SetCapture in a test.
         bar.queue_volume(span, 260.0);
@@ -6298,11 +6794,11 @@ mod island_tests {
             Some(80)
         );
         assert_eq!(bar.surface.Children()?.First()?.Current()?, root);
-        assert!(bar.release_volume(Some(300.0))?);
+        assert!(bar.release_volume(Some((200.0, 300.0)))?);
         assert!(bar.pending_volume.is_none() && bar.volume_drag.is_none());
         assert!(!bar.release_volume(None)?);
-        assert!(bar.release_volume(Some(200.0))?); // Late up after capture loss/timer.
-        assert!(!bar.release_volume(Some(200.0))?);
+        assert!(bar.release_volume(Some((200.0, 200.0)))?); // Late up after capture loss/timer.
+        assert!(!bar.release_volume(Some((200.0, 200.0)))?);
         bar.status.volume = None;
         look.status = bar.status;
         // Wallpaper/DWM changes renew only the host sample. Cached content and

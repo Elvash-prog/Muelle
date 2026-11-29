@@ -18,6 +18,7 @@ pub mod monitor;
 pub mod names;
 pub mod pins;
 pub mod power;
+pub mod radios;
 pub mod recycle_bin;
 pub mod screen;
 pub mod session;

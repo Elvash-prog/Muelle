@@ -12,6 +12,11 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- A Control Center as on macOS: the menu bar's control icon opens it right
+  under the bar instead of Windows' quick settings at the bottom of the
+  screen. Wi-Fi, Bluetooth and Dark Mode tiles light up in the accent color,
+  a wide sound slider, and More Controls for Windows' own quick settings.
+
 - A system menu at the left of the menu bar, where macOS has its Apple
   menu: About This PC, System Settings, Muelle Settings, Force Quit, Sleep,
   Restart, Shut Down, Lock Screen and Sign Out. Restart, Shut Down and Sign
@@ -26,6 +31,12 @@ copia la sección de la versión que se publica a la release de GitHub.
   drivers.
 
 ### Español
+
+- Un Centro de control como en macOS: el icono de controles de la barra
+  superior lo abre justo debajo, en vez de la configuración rápida de Windows
+  abajo de la pantalla. Wi-Fi, Bluetooth y Modo oscuro se iluminan con el
+  color de resalte; un control de sonido ancho y Más controles para la
+  configuración rápida de Windows.
 
 - Un menú del sistema a la izquierda de la barra superior, donde macOS
   tiene el menú Apple: Acerca de este PC, Configuración del sistema, Ajustes

@@ -1,4 +1,4 @@
-use super::{Strings, SystemMenu};
+use super::{ControlCenter, Strings, SystemMenu};
 
 pub(super) const TEXT: Strings = Strings {
     jump_pinned: "Pinned",
@@ -6,6 +6,15 @@ pub(super) const TEXT: Strings = Strings {
     jump_recent: "Recent",
     jump_tasks: "Tasks",
     keyboard_settings: "Language and keyboard settings…",
+    control_center: ControlCenter {
+        wifi: "Wi‑Fi",
+        bluetooth: "Bluetooth",
+        on: "On",
+        off: "Off",
+        dark_mode: "Dark Mode",
+        more: "More Controls",
+        sound: "Sound",
+    },
     system_menu: SystemMenu {
         about: "About This PC",
         system_settings: "System Settings…",

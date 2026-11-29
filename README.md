@@ -46,6 +46,8 @@
   Aurora; plus an offline wallpaper gallery. Choose a macOS accent color for
   menus and selections, or *Reduce graphics* for solid surfaces on weak or
   unstable display drivers.
+- A Control Center under the menu bar, as on macOS: Wi-Fi, Bluetooth, Dark
+  Mode and a sound slider, with Windows' quick settings one click away.
 - A system menu at the left of the menu bar, as macOS's Apple menu: About
   This PC, System Settings, Force Quit, Sleep, Restart, Shut Down, Lock Screen
   and Sign Out.
