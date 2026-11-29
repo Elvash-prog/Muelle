@@ -32,7 +32,8 @@
   windows, or press Escape to dismiss it.
 - Minimized windows fold into their app's icon with the Genie effect; turn on
   Settings → Windows → *Show minimized windows* to keep them as live thumbnails
-  on the right side of the dock instead.
+  on the right side of the dock instead. Prefer macOS's Scale effect? Pick it
+  in Settings → Windows → *Minimize effect*.
 - Click the app already in front to minimize it, as on the Windows taskbar.
 - Right-click an app to see its jump list, with icons, as on the Windows
   taskbar: pinned and recent items, the app's own categories and its tasks.
@@ -42,7 +43,12 @@
 - Dock and menu bar visibility: always visible, automatic, or intelligent
   (hidden only while the active window reaches under them).
 - Appearance: follow Windows, or pick Light, Dark, Frosted glass, Clear or
-  Aurora; plus an offline wallpaper gallery.
+  Aurora; plus an offline wallpaper gallery. Choose a macOS accent color for
+  menus and selections, or *Reduce graphics* for solid surfaces on weak or
+  unstable display drivers.
+- A system menu at the left of the menu bar, as macOS's Apple menu: About
+  This PC, System Settings, Force Quit, Sleep, Restart, Shut Down, Lock Screen
+  and Sign Out.
 - An optional system monitor in the menu bar: CPU, memory and network speed.
 - A pixel-art mascot for moments worth it: AI plans, the battery, the network,
   the recycle bin and a daily hello. Pick Claude's crab, a cat, a fox, a

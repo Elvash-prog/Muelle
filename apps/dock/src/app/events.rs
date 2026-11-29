@@ -131,6 +131,14 @@ pub(super) fn with_app_value<T: Default>(
 pub fn menu_bar_clicked(x: f32, y: f32) {
     with_app_then("barra superior", |app| {
         if let Some(bar) = &mut app.menubar {
+            if let Some(anchor) = bar.system_menu_anchor(x, y) {
+                bar.dismiss_island(&app.gfx)?;
+                return Ok(Some(Outside::SystemMenu {
+                    gfx: app.gfx.clone(),
+                    anchor,
+                    look: crate::appearance::menu_bar(),
+                }));
+            }
             if let Some(anchor) = bar.input_switcher_anchor(x, y) {
                 bar.dismiss_island(&app.gfx)?;
                 return Ok(Some(Outside::InputMenu {
@@ -170,6 +178,14 @@ pub fn menu_bar_mirror_event(hwnd: HWND, event: crate::menubar::MirrorEvent) -> 
                         bar.progress_tick(&gfx)?;
                     }
                     if !seek && !volume {
+                        if let Some(anchor) = bar.system_menu_anchor(x, y) {
+                            bar.dismiss_island(&gfx)?;
+                            return Ok(Some(Outside::SystemMenu {
+                                gfx: gfx.clone(),
+                                anchor,
+                                look: crate::appearance::menu_bar(),
+                            }));
+                        }
                         if let Some(anchor) = bar.input_switcher_anchor(x, y) {
                             bar.dismiss_island(&gfx)?;
                             return Ok(Some(Outside::InputMenu {

@@ -20,6 +20,7 @@ pub mod pins;
 pub mod power;
 pub mod recycle_bin;
 pub mod screen;
+pub mod session;
 pub mod status;
 pub mod system;
 pub mod taskband;

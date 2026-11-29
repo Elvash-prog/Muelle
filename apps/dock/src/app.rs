@@ -424,6 +424,12 @@ pub(crate) enum Outside {
         anchor: POINT,
         look: crate::appearance::Look,
     },
+    /// The menu bar's system menu, as macOS's Apple menu.
+    SystemMenu {
+        gfx: Gfx,
+        anchor: POINT,
+        look: crate::appearance::Look,
+    },
     QuitDock,
     OpenSettings,
     OpenAsAdmin(String),

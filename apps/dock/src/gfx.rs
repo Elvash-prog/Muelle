@@ -1352,6 +1352,42 @@ impl Gfx {
     }
 
     /// Two switches, one on and one off: the control center glyph.
+    /// The system menu's button at the left of the menu bar, where macOS has
+    /// its Apple logo: the Windows logo in the bar's ink, on whole pixels.
+    pub fn system_logo_brush(&self, scale: f32, ink: Ink) -> Result<LabelBrush> {
+        let side = (14.0 * scale).round().max(4.0);
+        let gap = (side * 0.07).round().max(1.0);
+        let pane = ((side - gap) / 2.0).floor();
+        let side = 2.0 * pane + gap;
+        let brush = self.draw(side as u32, side as u32, |dc| {
+            // SAFETY: The brush lives for the drawing calls.
+            unsafe {
+                let ink = dc.CreateSolidColorBrush(&ink.color(), None)?;
+                for row in 0..2 {
+                    for column in 0..2 {
+                        let left = column as f32 * (pane + gap);
+                        let top = row as f32 * (pane + gap);
+                        dc.FillRectangle(
+                            &D2D_RECT_F {
+                                left,
+                                top,
+                                right: left + pane,
+                                bottom: top + pane,
+                            },
+                            &ink,
+                        );
+                    }
+                }
+            }
+            Ok(())
+        })?;
+        Ok(LabelBrush {
+            brush,
+            width: side,
+            height: side,
+        })
+    }
+
     pub fn control_center_brush(&self, scale: f32, ink: Ink) -> Result<LabelBrush> {
         let (width, height) = ((19.0 * scale).round(), (16.0 * scale).round());
         let brush = self.draw(width as u32, height as u32, |dc| {

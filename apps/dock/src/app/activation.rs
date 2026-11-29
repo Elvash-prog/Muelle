@@ -20,7 +20,7 @@ use windows::Win32::{
     },
 };
 
-use crate::flight::{Flight, Placement as FlightPlacement};
+use crate::flight::{Flight, Motion as FlightMotion, Placement as FlightPlacement};
 
 use super::{
     App, HIDE_TIMER, LAST_FRONT, Outside, Role, SWITCHER_APPEAR, SWITCHER_ECHO, SWITCHER_POLL_MS,
@@ -198,7 +198,7 @@ impl App {
                     edge: self.position(),
                     behind: (!self.config.show_minimized).then_some(self.visual),
                 },
-                self.config.genie_speed.seconds(),
+                self.flight_motion(),
             )
         });
         let Some(flight) = flight else {
@@ -208,6 +208,14 @@ impl App {
         self.flights.push(flight);
         self.last_frame = Instant::now();
         true
+    }
+
+    /// The minimize effect Settings chose, at its speed.
+    fn flight_motion(&self) -> FlightMotion {
+        FlightMotion {
+            effect: self.config.effective_minimize_effect(),
+            seconds: self.config.genie_speed.seconds(),
+        }
     }
 
     pub(super) fn start_flights(&mut self, windows: &[isize]) {
@@ -255,7 +263,7 @@ impl App {
                 from,
                 frame,
                 screen,
-                self.config.genie_speed.seconds(),
+                self.flight_motion(),
                 self.position(),
             ) {
                 self.flights.push(flight);

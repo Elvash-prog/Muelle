@@ -1,4 +1,4 @@
-use super::Strings;
+use super::{Strings, SystemMenu};
 
 pub(super) const TEXT: Strings = Strings {
     open: "&Abrir",
@@ -42,6 +42,19 @@ pub(super) const TEXT: Strings = Strings {
     remove_from_dock: "&Remover do Dock",
     shell_operation_failed: "Não foi possível iniciar a operação. Tente novamente em instantes.",
     keyboard_settings: "Configurações de idioma e teclado…",
+    system_menu: SystemMenu {
+        about: "Sobre este PC",
+        system_settings: "Configurações do Sistema…",
+        force_quit: "Forçar Encerrar…",
+        sleep: "Suspender",
+        restart: "Reiniciar…",
+        shut_down: "Desligar…",
+        lock: "Bloquear Tela",
+        sign_out: "Encerrar Sessão…",
+        confirm_restart: "Tem certeza de que deseja reiniciar o computador agora? Os apps abertos serão solicitados a fechar.",
+        confirm_shut_down: "Tem certeza de que deseja desligar o computador agora? Os apps abertos serão solicitados a fechar.",
+        confirm_sign_out: "Tem certeza de que deseja encerrar a sessão agora? Os apps abertos serão solicitados a fechar.",
+    },
     keyboard: "Teclado",
     jump_pinned: "Fixados",
     jump_frequent: "Frequentes",

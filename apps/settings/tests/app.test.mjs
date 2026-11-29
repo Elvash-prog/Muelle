@@ -895,3 +895,34 @@ test("the accent color is saved and tints Settings, while Windows' own keeps the
     assert.equal(windowStyle()?.["--accent"], "#953d96");
   } finally { unmount(); }
 });
+
+test("the minimize effect is chosen under the genie, and reduced graphics force Scale", async () => {
+  const view = fixture("windows", { genie: true });
+  const unmount = await view.mount();
+  try {
+    const picker = () => [...elements(view.body())].find((node) => node.props.label === texts.en.minimizeEffect && node.props.options);
+    assert.equal(picker().props.value, "genie");
+    view.change(texts.en.minimizeEffect, "scale");
+    view.fire(60);
+    await settle();
+    assert.deepEqual(view.calls.at(-1), { minimizeEffect: "scale" });
+  } finally { unmount(); }
+
+  const reduced = fixture("windows", { genie: true, minimizeEffect: "genie", reduceGraphics: true });
+  const done = await reduced.mount();
+  try {
+    const picker = [...elements(reduced.body())].find((node) => node.props.label === texts.en.minimizeEffect && node.props.options);
+    assert.equal(picker.props.value, "scale");
+  } finally { done(); }
+});
+
+test("reduce graphics is a switch on the appearance page", async () => {
+  const view = fixture("appearance", {});
+  const unmount = await view.mount();
+  try {
+    view.change(texts.en.reduceGraphics, true);
+    view.fire(60);
+    await settle();
+    assert.deepEqual(view.calls.at(-1), { reduceGraphics: true });
+  } finally { unmount(); }
+});

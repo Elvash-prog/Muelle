@@ -222,6 +222,7 @@ pub fn run() -> Result<()> {
         crate::appearance::set(config.appearance);
         crate::appearance::set_menu_bar(config.menu_bar_appearance);
         crate::appearance::set_accent(config.accent_color);
+        crate::appearance::set_reduced(config.reduce_graphics);
         let roster = roster_from(&config);
         let auto_hide = config.auto_hide;
         let slide_omega = config.dock_auto_hide_speed.omega();

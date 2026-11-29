@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 export type Language = "auto" | "es" | "en" | "fr" | "zh" | "hi" | "ar" | "bn" | "pt";
 export type IslandStyle = "notch" | "bubble";
 export type GenieSpeed = "normal" | "fast" | "faster";
+export type MinimizeEffect = "genie" | "scale";
 export type MascotCharacter = "crab" | "cat" | "fox" | "capybara" | "mochi" | "girl";
 export type DockPosition = "left" | "bottom" | "right";
 export type DockDensity = "compact" | "normal" | "spacious";
@@ -83,6 +84,10 @@ export interface Config {
   appearance: Appearance;
   /** The menu bar's own theme; null (or missing) gives it the dock's. */
   menuBarAppearance: Appearance | null;
+  /** How minimizing looks; missing means `genie`. */
+  minimizeEffect?: MinimizeEffect;
+  /** Solid surfaces and the scale effect, for weak or unstable display drivers. */
+  reduceGraphics?: boolean;
   /** Highlight of menus and selections; missing means `system`. */
   accentColor?: AccentColor;
   /** The folder shown at the right of the dock, whose contents open as a menu. */

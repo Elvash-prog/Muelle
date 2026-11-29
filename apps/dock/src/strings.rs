@@ -16,6 +16,20 @@ mod hi;
 mod pt;
 mod zh;
 
+pub struct SystemMenu {
+    pub about: &'static str,
+    pub system_settings: &'static str,
+    pub force_quit: &'static str,
+    pub sleep: &'static str,
+    pub restart: &'static str,
+    pub shut_down: &'static str,
+    pub lock: &'static str,
+    pub sign_out: &'static str,
+    pub confirm_restart: &'static str,
+    pub confirm_shut_down: &'static str,
+    pub confirm_sign_out: &'static str,
+}
+
 pub struct Strings {
     pub open: &'static str,
     pub new_window: &'static str,
@@ -58,6 +72,8 @@ pub struct Strings {
     pub remove_from_dock: &'static str,
     pub shell_operation_failed: &'static str,
     pub keyboard_settings: &'static str,
+    /// The menu bar's system menu, as macOS's Apple menu.
+    pub system_menu: SystemMenu,
     pub keyboard: &'static str,
     pub jump_pinned: &'static str,
     pub jump_frequent: &'static str,

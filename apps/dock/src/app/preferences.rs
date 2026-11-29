@@ -181,6 +181,7 @@ impl App {
         crate::appearance::set(config.appearance);
         crate::appearance::set_menu_bar(config.menu_bar_appearance);
         crate::appearance::set_accent(config.accent_color);
+        crate::appearance::set_reduced(config.reduce_graphics);
         if !config.genie {
             self.restore_transitions();
             self.snapshots.clear();

@@ -8,6 +8,36 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ## [Unreleased]
 
+## [0.1.28]
+
+### English
+
+- A system menu at the left of the menu bar, where macOS has its Apple
+  menu: About This PC, System Settings, Muelle Settings, Force Quit, Sleep,
+  Restart, Shut Down, Lock Screen and Sign Out. Restart, Shut Down and Sign
+  Out ask first.
+
+- The Scale minimize effect, as on macOS: Settings → Windows → Minimize
+  effect. The whole window shrinks into its Dock slot instead of the genie.
+
+- Reduce graphics (Settings → Appearance): solid surfaces instead of
+  blurred glass, and always the Scale effect. For weak or unstable display
+  drivers.
+
+### Español
+
+- Un menú del sistema a la izquierda de la barra superior, donde macOS
+  tiene el menú Apple: Acerca de este PC, Configuración del sistema, Ajustes
+  de Muelle, Forzar salida, Suspender, Reiniciar, Apagar, Bloquear pantalla y
+  Cerrar sesión. Reiniciar, Apagar y Cerrar sesión preguntan antes.
+
+- El efecto Escala al minimizar, como en macOS: Ajustes → Ventanas → Efecto
+  al minimizar. La ventana entera se encoge hasta su sitio en el Dock.
+
+- Reducir gráficos (Ajustes → Apariencia): superficies sólidas en vez de
+  cristal difuminado y siempre el efecto Escala. Para controladores de vídeo
+  débiles o inestables.
+
 ## [0.1.27]
 
 ### English

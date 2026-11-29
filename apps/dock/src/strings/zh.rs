@@ -1,4 +1,4 @@
-use super::Strings;
+use super::{Strings, SystemMenu};
 
 pub(super) const TEXT: Strings = Strings {
     open: "打开",
@@ -42,6 +42,19 @@ pub(super) const TEXT: Strings = Strings {
     remove_from_dock: "从程序坞中移除",
     shell_operation_failed: "无法启动操作，请稍后重试。",
     keyboard_settings: "语言和键盘设置…",
+    system_menu: SystemMenu {
+        about: "关于本机",
+        system_settings: "系统设置…",
+        force_quit: "强制退出…",
+        sleep: "睡眠",
+        restart: "重新启动…",
+        shut_down: "关机…",
+        lock: "锁定屏幕",
+        sign_out: "退出登录…",
+        confirm_restart: "确定要立即重新启动电脑吗？打开的应用将被要求关闭。",
+        confirm_shut_down: "确定要立即关闭电脑吗？打开的应用将被要求关闭。",
+        confirm_sign_out: "确定要立即退出登录吗？打开的应用将被要求关闭。",
+    },
     keyboard: "键盘",
     jump_pinned: "已固定",
     jump_frequent: "常用",

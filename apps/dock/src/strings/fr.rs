@@ -1,4 +1,4 @@
-use super::Strings;
+use super::{Strings, SystemMenu};
 
 pub(super) const TEXT: Strings = Strings {
     jump_pinned: "Épinglé",
@@ -6,6 +6,19 @@ pub(super) const TEXT: Strings = Strings {
     jump_recent: "Récents",
     jump_tasks: "Tâches",
     keyboard_settings: "Paramètres de langue et de clavier…",
+    system_menu: SystemMenu {
+        about: "À propos de ce PC",
+        system_settings: "Paramètres système…",
+        force_quit: "Forcer à quitter…",
+        sleep: "Suspendre",
+        restart: "Redémarrer…",
+        shut_down: "Éteindre…",
+        lock: "Verrouiller l’écran",
+        sign_out: "Se déconnecter…",
+        confirm_restart: "Voulez-vous vraiment redémarrer l’ordinateur maintenant ? Les apps ouvertes devront se fermer.",
+        confirm_shut_down: "Voulez-vous vraiment éteindre l’ordinateur maintenant ? Les apps ouvertes devront se fermer.",
+        confirm_sign_out: "Voulez-vous vraiment vous déconnecter maintenant ? Les apps ouvertes devront se fermer.",
+    },
     keyboard: "Clavier",
     shell_operation_failed: "L'opération n'a pas pu démarrer. Réessayez dans un instant.",
     open: "&Ouvrir",

@@ -258,6 +258,8 @@ enum Action {
     Bluetooth,
     /// The system monitor: Task Manager, which lists what uses each.
     SystemMonitor,
+    /// The logo at the left: the system menu, opened outside the app borrow.
+    SystemMenu,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -2526,7 +2528,7 @@ impl MenuBar {
                 let _ = launcher::open("taskmgr.exe");
             }
             Some(Action::HiddenIcons) => launcher::toggle_hidden_icons(anchor),
-            Some(Action::InputLanguage) => {} // Opened outside the app borrow.
+            Some(Action::InputLanguage | Action::SystemMenu) => {} // Opened outside the app borrow.
             // Windows' own pages list which apps use each device.
             Some(Action::Microphone) => {
                 let _ = launcher::open("ms-settings:privacy-microphone");
@@ -2537,6 +2539,26 @@ impl MenuBar {
             None => {}
         }
         Ok(())
+    }
+
+    /// Where the system menu hangs when the logo at `x`, `y` was clicked:
+    /// under the logo's left edge, as macOS's Apple menu.
+    pub fn system_menu_anchor(&self, x: f32, y: f32) -> Option<POINT> {
+        if y < 0.0 || y >= (self.bounds.bottom - self.bounds.top) as f32 {
+            return None;
+        }
+        self.zones
+            .iter()
+            .find(|(left, right, action)| {
+                x >= *left && x < *right && matches!(action, Action::SystemMenu)
+            })
+            .map(|_| {
+                let scale = self.look.as_ref().map_or(1.0, |look| look.scale);
+                POINT {
+                    x: self.bounds.left + (SIDE_MARGIN * scale).round() as i32,
+                    y: self.bounds.bottom + 6,
+                }
+            })
     }
 
     pub fn input_switcher_anchor(&self, x: f32, y: f32) -> Option<POINT> {
@@ -2945,7 +2967,14 @@ impl MenuBar {
         };
 
         self.zones.clear();
-        let mut left_end = px(SIDE_MARGIN);
+        // The system menu's logo at the very left, as macOS's Apple menu; its
+        // zone runs to the screen edge, so the corner opens it.
+        let logo = gfx.system_logo_brush(scale, ink)?;
+        place(&layers, &logo, px(SIDE_MARGIN))?;
+        let logo_right = px(SIDE_MARGIN) + logo.width;
+        self.zones
+            .push((0.0, logo_right + px(ITEM_GAP) / 2.0, Action::SystemMenu));
+        let mut left_end = logo_right + px(ITEM_GAP);
         if !look.app_name.is_empty() {
             let name = gfx.text_brush_fitted(
                 &look.app_name,
@@ -2955,7 +2984,7 @@ impl MenuBar {
                 ink,
                 px(220.0).min(width * 0.22),
             )?;
-            let visual = place(&layers, &name, px(SIDE_MARGIN))?;
+            let visual = place(&layers, &name, left_end)?;
             if look.dim_app {
                 visual.SetOpacity(0.45)?;
             }

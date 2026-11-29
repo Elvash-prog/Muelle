@@ -4,7 +4,9 @@ use std::{env, sync::atomic::Ordering, thread};
 
 use anyhow::Result;
 use muelle_core::{layout::Rect, magnify::magnify};
-use muelle_shell::{end_task::PreparedEndTask, jumplist, launcher, pins, tracker};
+use muelle_shell::{
+    end_task::PreparedEndTask, jumplist, launcher, pins, session::Session, tracker,
+};
 use windows::Win32::Foundation::{HWND, POINT};
 
 use crate::{
@@ -27,6 +29,98 @@ use super::{
     },
     shorten, window_of, with_app, with_app_then,
 };
+
+enum SystemChoice {
+    Open(&'static str),
+    Settings,
+    Session(Session),
+}
+
+/// The menu bar's system menu, as macOS's Apple menu, in its order.
+fn system_menu(
+    gfx: &crate::gfx::Gfx,
+    anchor: POINT,
+    look: crate::appearance::Look,
+) -> Option<SystemChoice> {
+    let text = &strings::text().system_menu;
+    let entries: [Option<(&str, SystemChoice)>; 13] = [
+        Some((text.about, SystemChoice::Open("ms-settings:about"))),
+        None,
+        Some((text.system_settings, SystemChoice::Open("ms-settings:"))),
+        Some((strings::text().settings, SystemChoice::Settings)),
+        None,
+        Some((text.force_quit, SystemChoice::Open("taskmgr.exe"))),
+        None,
+        Some((text.sleep, SystemChoice::Session(Session::Sleep))),
+        Some((text.restart, SystemChoice::Session(Session::Restart))),
+        Some((text.shut_down, SystemChoice::Session(Session::ShutDown))),
+        None,
+        Some((text.lock, SystemChoice::Session(Session::Lock))),
+        Some((text.sign_out, SystemChoice::Session(Session::SignOut))),
+    ];
+    let items: Vec<MenuItem> = entries
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| match entry {
+            Some((label, _)) => MenuItem::action(index as u32 + 1, *label),
+            None => MenuItem::Separator,
+        })
+        .collect();
+    let owner = main_window();
+    with_app("abrir menú del sistema", |app| {
+        app.menu_open = true;
+        app.suspend_companion();
+        Ok(())
+    });
+    let chosen = menu::show_below(gfx, owner, &items, anchor, look);
+    with_app("cerrar menú del sistema", App::after_menu);
+    let index = chosen?.checked_sub(1)? as usize;
+    entries
+        .into_iter()
+        .nth(index)
+        .flatten()
+        .map(|(_, choice)| choice)
+}
+
+/// Restart, shut down and sign out ask first, as macOS does; the question
+/// runs on its own thread so the dock keeps drawing meanwhile.
+fn run_session(session: Session) {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        IDYES, MB_ICONQUESTION, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, MessageBoxW,
+    };
+    let text = &strings::text().system_menu;
+    let question = match session {
+        Session::Restart => Some(text.confirm_restart),
+        Session::ShutDown => Some(text.confirm_shut_down),
+        Session::SignOut => Some(text.confirm_sign_out),
+        Session::Sleep | Session::Lock => None,
+    };
+    let started = thread::Builder::new()
+        .name("muelle-session".into())
+        .spawn(move || {
+            if let Some(question) = question {
+                // SAFETY: An independent native dialog with owned strings.
+                let answer = unsafe {
+                    MessageBoxW(
+                        None,
+                        &windows::core::HSTRING::from(question),
+                        windows::core::w!("Muelle"),
+                        MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND,
+                    )
+                };
+                if answer != IDYES {
+                    return;
+                }
+            }
+            if let Err(error) = session.run() {
+                muelle_shell::log::line(&format!("menú del sistema: {error}"));
+                shell_work::notify_not_started();
+            }
+        });
+    if started.is_err() {
+        shell_work::notify_not_started();
+    }
+}
 
 pub(super) fn run_outside(outside: Outside) {
     let submit = |action| {
@@ -115,6 +209,16 @@ pub(super) fn run_outside(outside: Outside) {
             {
                 muelle_shell::log::line(&format!("cambiar teclado: {error}"));
                 shell_work::notify_not_started();
+            }
+            menu_bar_refresh();
+        }
+        Outside::SystemMenu { gfx, anchor, look } => {
+            let chosen = system_menu(&gfx, anchor, look);
+            match chosen {
+                Some(SystemChoice::Open(id)) => submit(ShellAction::Open { id: id.into() }),
+                Some(SystemChoice::Settings) => run_outside(Outside::OpenSettings),
+                Some(SystemChoice::Session(session)) => run_session(session),
+                None => {}
             }
             menu_bar_refresh();
         }

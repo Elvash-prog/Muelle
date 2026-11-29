@@ -76,6 +76,12 @@ pub struct Config {
     pub genie: bool,
     /// How long the genie takes (issue #27). `Normal` is the original speed.
     pub genie_speed: GenieSpeed,
+    /// How minimizing looks with `genie` on, as macOS offers: the genie or
+    /// the scale effect.
+    pub minimize_effect: MinimizeEffect,
+    /// Lighter graphics for weak or unstable display drivers: solid surfaces
+    /// instead of blurred glass, and the scale effect instead of the genie.
+    pub reduce_graphics: bool,
     /// Minimized windows get a live thumbnail in the right section of the
     /// dock. Off by default: they go into their app's icon instead.
     pub show_minimized: bool,
@@ -224,6 +230,31 @@ pub enum GenieSpeed {
     #[default]
     #[serde(other)]
     Fast,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MinimizeEffect {
+    /// The window shrinks as a whole into its slot.
+    Scale,
+    /// Also what an effect added by a newer version reads as (serde needs
+    /// the fallback variant last).
+    #[default]
+    #[serde(other)]
+    Genie,
+}
+
+impl Config {
+    /// The effect actually played: reduced graphics always scale, which
+    /// moves one surface instead of hundreds of strips.
+    #[must_use]
+    pub fn effective_minimize_effect(&self) -> MinimizeEffect {
+        if self.reduce_graphics {
+            MinimizeEffect::Scale
+        } else {
+            self.minimize_effect
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -557,6 +588,8 @@ impl Default for Config {
             magnified_size: 77,
             genie: true,
             genie_speed: GenieSpeed::Fast,
+            minimize_effect: MinimizeEffect::Genie,
+            reduce_graphics: false,
             show_minimized: false,
             show_other_workspaces: false,
             jump_lists: true,
@@ -1401,6 +1434,23 @@ mod tests {
         // A theme from a newer version reads as automatic, as for the dock.
         let newer: Config = serde_json::from_str(r#"{"menuBarAppearance":"sepia"}"#)?;
         assert_eq!(newer.menu_bar_appearance, Some(Appearance::Auto));
+        Ok(())
+    }
+
+    #[test]
+    fn minimize_effect_and_reduced_graphics_default_off() -> Result<(), serde_json::Error> {
+        let old: Config = serde_json::from_str(r#"{"genie":true}"#)?;
+        assert_eq!(old.minimize_effect, MinimizeEffect::Genie);
+        assert!(!old.reduce_graphics);
+        assert_eq!(old.effective_minimize_effect(), MinimizeEffect::Genie);
+        let scale: Config = serde_json::from_str(r#"{"minimizeEffect":"scale"}"#)?;
+        assert_eq!(scale.effective_minimize_effect(), MinimizeEffect::Scale);
+        assert_eq!(serde_json::to_value(&scale)?["minimizeEffect"], "scale");
+        let reduced: Config = serde_json::from_str(r#"{"reduceGraphics":true}"#)?;
+        assert_eq!(reduced.minimize_effect, MinimizeEffect::Genie);
+        assert_eq!(reduced.effective_minimize_effect(), MinimizeEffect::Scale);
+        let newer: Config = serde_json::from_str(r#"{"minimizeEffect":"suck"}"#)?;
+        assert_eq!(newer.minimize_effect, MinimizeEffect::Genie);
         Ok(())
     }
 

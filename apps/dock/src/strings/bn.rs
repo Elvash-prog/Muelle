@@ -1,4 +1,4 @@
-use super::Strings;
+use super::{Strings, SystemMenu};
 
 pub(super) const TEXT: Strings = Strings {
     open: "খুলুন",
@@ -42,6 +42,19 @@ pub(super) const TEXT: Strings = Strings {
     remove_from_dock: "ডক থেকে সরান",
     shell_operation_failed: "কাজ শুরু করা যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
     keyboard_settings: "ভাষা ও কীবোর্ড সেটিংস…",
+    system_menu: SystemMenu {
+        about: "এই PC সম্পর্কে",
+        system_settings: "সিস্টেম সেটিংস…",
+        force_quit: "জোর করে বন্ধ করুন…",
+        sleep: "স্লিপ",
+        restart: "রিস্টার্ট…",
+        shut_down: "শাট ডাউন…",
+        lock: "স্ক্রিন লক করুন",
+        sign_out: "সাইন আউট…",
+        confirm_restart: "আপনি কি এখনই কম্পিউটার রিস্টার্ট করতে চান? খোলা অ্যাপগুলোকে বন্ধ হতে বলা হবে।",
+        confirm_shut_down: "আপনি কি এখনই কম্পিউটার শাট ডাউন করতে চান? খোলা অ্যাপগুলোকে বন্ধ হতে বলা হবে।",
+        confirm_sign_out: "আপনি কি এখনই সাইন আউট করতে চান? খোলা অ্যাপগুলোকে বন্ধ হতে বলা হবে।",
+    },
     keyboard: "কীবোর্ড",
     jump_pinned: "পিন করা",
     jump_frequent: "ঘন ঘন ব্যবহৃত",

@@ -12,6 +12,7 @@ import {
   type DockAutoHideSpeed,
   type DockHidingMode,
   type GenieSpeed,
+  type MinimizeEffect,
   type MascotCharacter,
   type IslandStyle,
   type Language,
@@ -421,6 +422,15 @@ export function App() {
                   />
                 </SubRow>
               </Card>
+              <Card>
+                <Row icon={<SettingIcon name="reduce" />} label={t.reduceGraphics} hint={t.reduceGraphicsHint}>
+                  <Toggle
+                    label={t.reduceGraphics}
+                    checked={config.reduceGraphics ?? false}
+                    onChange={(reduceGraphics) => update({ reduceGraphics })}
+                  />
+                </Row>
+              </Card>
               <WallpaperGallery texts={t} onApplied={setWallpaper} />
             </>
           ) : section === "dock" ? (
@@ -605,6 +615,17 @@ export function App() {
                     onChange={(genie) => update({ genie })}
                   />
                 </Row>
+                <SubRow label={t.minimizeEffect} hint={config.reduceGraphics ? t.minimizeEffectReduced : undefined} open={config.genie}>
+                  <Segmented<MinimizeEffect>
+                    label={t.minimizeEffect}
+                    value={config.reduceGraphics ? "scale" : config.minimizeEffect ?? "genie"}
+                    options={[
+                      { value: "genie", label: t.minimizeEffectGenie },
+                      { value: "scale", label: t.minimizeEffectScale },
+                    ]}
+                    onChange={(minimizeEffect) => update({ minimizeEffect })}
+                  />
+                </SubRow>
                 <SubRow label={t.genieSpeed} open={config.genie} stacked>
                   <VisualChoices<GenieSpeed>
                     label={t.genieSpeed}

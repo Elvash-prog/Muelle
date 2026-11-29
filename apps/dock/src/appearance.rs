@@ -7,7 +7,7 @@
 //! draws reads `current()` when it builds, and a change rebuilds through the
 //! same keys a Windows theme change does.
 
-use std::sync::atomic::{AtomicU8, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 
 use muelle_config::{AccentColor, Appearance};
 use muelle_shell::system::{transparency_enabled, uses_light_theme};
@@ -50,6 +50,13 @@ const SAME: u8 = u8::MAX;
 
 /// The chosen accent color as `0x01RRGGBB`, or 0 for Windows' own.
 static ACCENT: AtomicU32 = AtomicU32::new(0);
+
+/// Settings → Reduce graphics: every material solid, no backdrop blur.
+static REDUCED: AtomicBool = AtomicBool::new(false);
+
+pub fn set_reduced(reduced: bool) {
+    REDUCED.store(reduced, Ordering::Relaxed);
+}
 
 pub fn set_accent(choice: AccentColor) {
     ACCENT.store(encode_accent(choice.rgb()), Ordering::Relaxed);
@@ -129,7 +136,8 @@ fn look_of(choice: Appearance) -> Look {
         choice,
         Appearance::Auto | Appearance::Frosted | Appearance::LiquidGlass
     ) && uses_light_theme();
-    resolve(choice, system_light, transparency_enabled())
+    let glass = !REDUCED.load(Ordering::Relaxed) && transparency_enabled();
+    resolve(choice, system_light, glass)
 }
 
 /// The dock's look, and its menus' and panels'.
