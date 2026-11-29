@@ -62,7 +62,7 @@ fn encode_accent(rgb: Option<[u8; 3]>) -> u32 {
 }
 
 fn decode_accent(stored: u32) -> Option<[u8; 3]> {
-    (stored != 0).then(|| [(stored >> 16) as u8, (stored >> 8) as u8, stored as u8])
+    (stored != 0).then_some([(stored >> 16) as u8, (stored >> 8) as u8, stored as u8])
 }
 
 /// The highlight of menus and selections: the chosen accent color, or
